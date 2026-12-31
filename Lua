@@ -1,0 +1,334 @@
+-- Black Hub | Compact Camera Lock UI (Blue-Black Lightning Theme + Floating B.H Toggle)
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+
+local function getUiParent()
+	local ok, hui = pcall(function()
+		return gethui and gethui()
+	end)
+	if ok and hui then return hui end
+
+	local coreGui = game:GetService("CoreGui")
+	local okCore = pcall(function()
+		return coreGui:FindFirstChildOfClass("Folder")
+	end)
+	if okCore then return coreGui end
+
+	return player:WaitForChild("PlayerGui")
+end
+
+local parentGui = getUiParent()
+local existing = parentGui:FindFirstChild("BlackHub_UI")
+if existing then existing:Destroy() end
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "BlackHub_UI"
+screenGui.ResetOnSpawn = false
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.Parent = parentGui
+
+local function makeDraggable(dragHandle, targetFrame, onClickCallback)
+	local dragging = false
+	local moved = false
+	local dragStart = nil
+	local startPos = nil
+
+	dragHandle.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			moved = false
+			dragStart = input.Position
+			startPos = targetFrame.Position
+		end
+	end)
+
+	UserInputService.InputChanged:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType.Touch) then
+			local delta = input.Position - dragStart
+			if delta.Magnitude > 6 then
+				moved = true
+			end
+			targetFrame.Position = UDim2.new(
+				startPos.X.Scale, startPos.X.Offset + delta.X,
+				startPos.Y.Scale, startPos.Y.Offset + delta.Y
+			)
+		end
+	end)
+
+	UserInputService.InputEnded:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+			dragging = false
+			if not moved and onClickCallback then
+				onClickCallback()
+			end
+		end
+	end)
+end
+
+local FULL_SIZE = UDim2.fromOffset(240, 172)
+local MINI_SIZE = UDim2.fromOffset(240, 34)
+
+local main = Instance.new("Frame")
+main.Name = "Main"
+main.Size = FULL_SIZE
+main.Position = UDim2.new(0.5, -120, 0.5, -86)
+main.BackgroundColor3 = Color3.fromRGB(9, 13, 24)
+main.BorderSizePixel = 0
+main.Active = true
+main.ClipsDescendants = true
+main.Parent = screenGui
+
+Instance.new("UICorner", main).CornerRadius = UDim.new(0, 10)
+
+local mainStroke = Instance.new("UIStroke")
+mainStroke.Thickness = 1.4
+mainStroke.Color = Color3.fromRGB(45, 165, 255)
+mainStroke.Parent = main
+
+local bgGrad = Instance.new("UIGradient")
+bgGrad.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(10, 18, 36)),
+	ColorSequenceKeypoint.new(0.55, Color3.fromRGB(7, 10, 18)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(15, 42, 82))
+})
+bgGrad.Rotation = 135
+bgGrad.Parent = main
+
+local boltHolder = Instance.new("Frame")
+boltHolder.Size = UDim2.fromScale(1, 1)
+boltHolder.BackgroundTransparency = 1
+boltHolder.ClipsDescendants = true
+boltHolder.Parent = main
+
+local function addLightningSegment(pos, size, rot, alpha)
+	local seg = Instance.new("Frame")
+	seg.Position = pos
+	seg.Size = size
+	seg.Rotation = rot
+	seg.BackgroundColor3 = Color3.fromRGB(80, 205, 255)
+	seg.BackgroundTransparency = alpha or 0.72
+	seg.BorderSizePixel = 0
+	seg.ZIndex = 1
+	seg.Parent = boltHolder
+end
+
+addLightningSegment(UDim2.fromOffset(-10, 14), UDim2.fromOffset(56, 2), 28, 0.55)
+addLightningSegment(UDim2.fromOffset(34, 28), UDim2.fromOffset(38, 2), -42, 0.55)
+addLightningSegment(UDim2.new(1, -68, 1, -34), UDim2.fromOffset(56, 2), 24, 0.60)
+addLightningSegment(UDim2.new(1, -34, 1, -48), UDim2.fromOffset(36, 2), -38, 0.72)
+
+local topBar = Instance.new("Frame")
+topBar.Size = UDim2.new(1, 0, 0, 34)
+topBar.BackgroundColor3 = Color3.fromRGB(12, 24, 48)
+topBar.BackgroundTransparency = 0.25
+topBar.BorderSizePixel = 0
+topBar.ZIndex = 3
+topBar.Parent = main
+
+Instance.new("UICorner", topBar).CornerRadius = UDim.new(0, 10)
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -76, 1, 0)
+title.Position = UDim2.fromOffset(10, 0)
+title.BackgroundTransparency = 1
+title.Text = "⚡ BLACK HUB"
+title.TextColor3 = Color3.fromRGB(120, 220, 255)
+title.Font = Enum.Font.GothamBlack
+title.TextSize = 13
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.ZIndex = 4
+title.Parent = topBar
+
+local minBtn = Instance.new("TextButton")
+minBtn.Size = UDim2.fromOffset(22, 22)
+minBtn.Position = UDim2.new(1, -54, 0.5, -11)
+minBtn.BackgroundColor3 = Color3.fromRGB(22, 42, 74)
+minBtn.Text = "-"
+minBtn.TextColor3 = Color3.fromRGB(220, 245, 255)
+minBtn.Font = Enum.Font.GothamBold
+minBtn.TextSize = 14
+minBtn.ZIndex = 4
+minBtn.Parent = topBar
+Instance.new("UICorner", minBtn).CornerRadius = UDim.new(0, 6)
+
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.fromOffset(22, 22)
+closeBtn.Position = UDim2.new(1, -28, 0.5, -11)
+closeBtn.BackgroundColor3 = Color3.fromRGB(22, 42, 74)
+closeBtn.Text = "X"
+closeBtn.TextColor3 = Color3.fromRGB(220, 245, 255)
+closeBtn.Font = Enum.Font.GothamBold
+closeBtn.TextSize = 11
+closeBtn.ZIndex = 4
+closeBtn.Parent = topBar
+Instance.new("UICorner", closeBtn).CornerRadius = UDim.new(0, 6)
+
+makeDraggable(topBar, main)
+
+local toggleBtn = Instance.new("TextButton")
+toggleBtn.Size = UDim2.new(1, -20, 0, 38)
+toggleBtn.Position = UDim2.fromOffset(10, 44)
+toggleBtn.BackgroundColor3 = Color3.fromRGB(16, 32, 62)
+toggleBtn.Text = "CAM LOCK : OFF"
+toggleBtn.TextColor3 = Color3.fromRGB(190, 235, 255)
+toggleBtn.Font = Enum.Font.GothamBold
+toggleBtn.TextSize = 13
+toggleBtn.ZIndex = 4
+toggleBtn.Parent = main
+Instance.new("UICorner", toggleBtn).CornerRadius = UDim.new(0, 8)
+
+local btnStroke = Instance.new("UIStroke")
+btnStroke.Color = Color3.fromRGB(45, 165, 255)
+btnStroke.Thickness = 1.1
+btnStroke.Parent = toggleBtn
+
+local relockBtn = Instance.new("TextButton")
+relockBtn.Size = UDim2.new(1, -20, 0, 30)
+relockBtn.Position = UDim2.fromOffset(10, 90)
+relockBtn.BackgroundColor3 = Color3.fromRGB(12, 24, 46)
+relockBtn.Text = "RE-LOCK ANGLE"
+relockBtn.TextColor3 = Color3.fromRGB(120, 220, 255)
+relockBtn.Font = Enum.Font.GothamBold
+relockBtn.TextSize = 11
+relockBtn.ZIndex = 4
+relockBtn.Parent = main
+Instance.new("UICorner", relockBtn).CornerRadius = UDim.new(0, 7)
+
+local statusLabel = Instance.new("TextLabel")
+statusLabel.Size = UDim2.new(1, -20, 0, 32)
+statusLabel.Position = UDim2.fromOffset(10, 128)
+statusLabel.BackgroundTransparency = 1
+statusLabel.Text = "สถานะ: กล้องปกติ"
+statusLabel.TextColor3 = Color3.fromRGB(130, 175, 210)
+statusLabel.Font = Enum.Font.Gotham
+statusLabel.TextSize = 11
+statusLabel.ZIndex = 4
+statusLabel.Parent = main
+
+local miniBadge = Instance.new("TextButton")
+miniBadge.Name = "MiniBadge"
+miniBadge.Size = UDim2.fromOffset(56, 56)
+miniBadge.Position = UDim2.new(0, 18, 0.5, -28)
+miniBadge.BackgroundColor3 = Color3.fromRGB(10, 20, 42)
+miniBadge.Text = "⚡B.H"
+miniBadge.TextColor3 = Color3.fromRGB(120, 225, 255)
+miniBadge.Font = Enum.Font.GothamBlack
+miniBadge.TextSize = 13
+miniBadge.Visible = false
+miniBadge.AutoButtonColor = false
+miniBadge.ZIndex = 10
+miniBadge.Parent = screenGui
+
+Instance.new("UICorner", miniBadge).CornerRadius = UDim.new(0, 14)
+
+local badgeStroke = Instance.new("UIStroke")
+badgeStroke.Thickness = 1.6
+badgeStroke.Color = Color3.fromRGB(55, 180, 255)
+badgeStroke.Parent = miniBadge
+
+local badgeGrad = Instance.new("UIGradient")
+badgeGrad.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(14, 34, 68)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(6, 10, 20))
+})
+badgeGrad.Rotation = 135
+badgeGrad.Parent = miniBadge
+
+local lockEnabled = false
+local lockedCFrame = nil
+local originalCameraType = Enum.CameraType.Custom
+local renderConn = nil
+local minimized = false
+
+local function bindRenderLoop()
+	if renderConn then renderConn:Disconnect() end
+	renderConn = RunService.RenderStepped:Connect(function()
+		if not lockEnabled or not lockedCFrame then return end
+		camera = workspace.CurrentCamera
+		if not camera then return end
+		if camera.CameraType ~= Enum.CameraType.Scriptable then
+			camera.CameraType = Enum.CameraType.Scriptable
+		end
+		camera.CFrame = lockedCFrame
+	end)
+end
+
+local function setCameraLock(state)
+	lockEnabled = state
+	camera = workspace.CurrentCamera
+
+	if lockEnabled then
+		if camera and camera.CameraType ~= Enum.CameraType.Scriptable then
+			originalCameraType = camera.CameraType
+		end
+		lockedCFrame = camera and camera.CFrame or CFrame.new()
+		if camera then
+			camera.CameraType = Enum.CameraType.Scriptable
+		end
+
+		toggleBtn.Text = "CAM LOCK : ON"
+		toggleBtn.BackgroundColor3 = Color3.fromRGB(18, 95, 195)
+		btnStroke.Color = Color3.fromRGB(130, 230, 255)
+		badgeStroke.Color = Color3.fromRGB(140, 235, 255)
+		statusLabel.Text = "สถานะ: ล็อคกล้องแล้ว"
+		statusLabel.TextColor3 = Color3.fromRGB(120, 235, 255)
+
+		bindRenderLoop()
+	else
+		if renderConn then
+			renderConn:Disconnect()
+			renderConn = nil
+		end
+		if camera then
+			camera.CameraType = originalCameraType or Enum.CameraType.Custom
+		end
+		toggleBtn.Text = "CAM LOCK : OFF"
+		toggleBtn.BackgroundColor3 = Color3.fromRGB(16, 32, 62)
+		btnStroke.Color = Color3.fromRGB(45, 165, 255)
+		badgeStroke.Color = Color3.fromRGB(55, 180, 255)
+		statusLabel.Text = "สถานะ: กล้องปกติ"
+		statusLabel.TextColor3 = Color3.fromRGB(130, 175, 210)
+	end
+end
+
+toggleBtn.MouseButton1Click:Connect(function()
+	setCameraLock(not lockEnabled)
+end)
+
+relockBtn.MouseButton1Click:Connect(function()
+	camera = workspace.CurrentCamera
+	if not camera then return end
+	lockedCFrame = camera.CFrame
+	if not lockEnabled then
+		setCameraLock(true)
+	end
+	statusLabel.Text = "สถานะ: อัปเดตมุมใหม่แล้ว"
+end)
+
+minBtn.MouseButton1Click:Connect(function()
+	minimized = not minimized
+	main.Size = minimized and MINI_SIZE or FULL_SIZE
+	minBtn.Text = minimized and "+" or "-"
+end)
+
+closeBtn.MouseButton1Click:Connect(function()
+	main.Visible = false
+	miniBadge.Visible = true
+end)
+
+makeDraggable(miniBadge, miniBadge, function()
+	miniBadge.Visible = false
+	main.Visible = true
+end)
+
+player.CharacterAdded:Connect(function()
+	task.wait(0.25)
+	if lockEnabled then
+		bindRenderLoop()
+	end
+end)
